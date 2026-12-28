@@ -33,7 +33,7 @@ async function loadData() {
     renderList(allWrestlers);
   } catch (error) {
     $("wrestlerList").innerHTML =
-      "<p>選手データを読み込めませんでした。時間をおいて再読み込みしてください。</p>";
+      "<p>選手データを読み込めませんでした。</p>";
     $("resultCount").textContent = "読み込みエラー";
     console.error(error);
   }
@@ -86,7 +86,7 @@ function section(title, content) {
 function renderRecords(records, fields) {
   if (!Array.isArray(records) || records.length === 0) return "";
 
-  return '<ul class="detail-list">' + records.map(record => {
+  const items = records.map(record => {
     const values = fields
       .map(field => text(record[field]))
       .filter(Boolean);
@@ -94,7 +94,11 @@ function renderRecords(records, fields) {
     if (values.length === 0) return "";
 
     return "<li>" + values.map(escapeHtml).join(" — ") + "</li>";
-  }).join("") + "</ul>";
+  }).filter(Boolean);
+
+  if (items.length === 0) return "";
+
+  return '<ul class="detail-list">' + items.join("") + '</ul>';
 }
 
 function showDetail(w) {
@@ -107,34 +111,47 @@ function showDetail(w) {
   let html = '<h1 class="detail-name">' + name + '</h1>';
   html += '<p class="detail-original">' + original + '</p>';
 
-  html += section("概要", "<p>" + escapeHtml(w.overview) + "</p>");
+  html += section("概要",
+    w.overview ? "<p>" + escapeHtml(w.overview) + "</p>" : ""
+  );
 
   html += section("来歴", renderRecords(
-    w.career_events, ["event_date", "event_type", "description"]
+    w.career_events,
+    ["event_date", "event_period", "event_type", "description"]
   ));
 
   html += section("技", renderRecords(
-    w.wrestler_moves, ["move_name", "name_ja", "name_original", "classification", "description"]
+    w.wrestler_moves,
+    ["move_name", "name_ja", "name_original", "article_category",
+     "usage_period", "description"]
   ));
 
   html += section("技の使用記録", renderRecords(
-    w.move_usage_records, ["event_date", "move_name", "description"]
+    w.move_usage_records,
+    ["match_date", "event_name", "opponent", "promotion",
+     "usage_type", "confidence"]
   ));
 
   html += section("プロレススタイル", renderRecords(
-    w.pro_wrestling_styles, ["style_name", "period", "reason"]
+    w.pro_wrestling_styles,
+    ["main_style", "sub_styles", "period", "reason"]
   ));
 
   html += section("ファイトスタイル", renderRecords(
-    w.fight_styles, ["style_name", "period", "reason"]
+    w.fight_styles,
+    ["main_style", "sub_styles", "period", "reason"]
   ));
 
   html += section("タイトル歴", renderRecords(
-    w.title_events, ["event_date", "championship_name", "event_type", "opponent"]
+    w.title_events,
+    ["event_date", "championship_name", "event_type",
+     "opponent", "partner", "notes"]
   ));
 
   html += section("入場テーマ曲", renderRecords(
-    w.theme_songs, ["song_name", "artist", "period"]
+    w.theme_songs,
+    ["song_name", "original_name", "artist",
+     "start_period", "end_period", "version"]
   ));
 
   $("wrestlerDetail").innerHTML = html;
